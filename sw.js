@@ -1,10 +1,11 @@
 /* 馒包之家 service worker: app shell first, memory photos cached as visited. */
-const VERSION = "manbao-home-v2";
+const VERSION = "manbao-home-v3";
 const SHELL = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
+  "./data/manbao-bootstrap.js",
   "./data/manbao-data.js",
   "./manifest.webmanifest",
   "./assets/logo-mark.svg",

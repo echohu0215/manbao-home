@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const DATA = window.MANBAO_DATA;
+  let DATA = window.MANBAO_DATA;
   const app = document.getElementById("app");
   const toastEl = document.getElementById("toast");
   const lightbox = document.getElementById("lightbox");
@@ -13,20 +13,42 @@
     return;
   }
 
-  const MOMENTS = DATA.moments;
-  const BY_ID = {};
-  const CHAPTER_BY_ID = {};
-  const COLLECTION_BY_ID = {};
-  MOMENTS.forEach(function (moment, index) {
-    moment._index = index;
-    BY_ID[moment.id] = moment;
-  });
-  DATA.chapters.forEach(function (chapter) {
-    CHAPTER_BY_ID[chapter.id] = chapter;
-  });
-  DATA.collections.forEach(function (collection) {
-    COLLECTION_BY_ID[collection.id] = collection;
-  });
+  let MOMENTS = [];
+  let BY_ID = {};
+  let CHAPTER_BY_ID = {};
+  let COLLECTION_BY_ID = {};
+
+  function hydrateData(source) {
+    DATA = source;
+    MOMENTS = Array.isArray(DATA.moments) ? DATA.moments : [];
+    BY_ID = {};
+    CHAPTER_BY_ID = {};
+    COLLECTION_BY_ID = {};
+    MOMENTS.forEach(function (moment, index) {
+      moment._index = index;
+      BY_ID[moment.id] = moment;
+      // The compact bootstrap omits this derived field; building it here keeps
+      // the downloadable archive smaller without changing search behaviour.
+      if (!moment.searchText) {
+        moment.searchText = [
+          moment.title,
+          moment.extra,
+          moment.story,
+          moment.date_label,
+          (moment.tags || []).join(" "),
+          (moment.comments || []).map(function (comment) { return comment.text; }).join(" ")
+        ].join(" ").toLowerCase();
+      }
+    });
+    (DATA.chapters || []).forEach(function (chapter) {
+      CHAPTER_BY_ID[chapter.id] = chapter;
+    });
+    (DATA.collections || []).forEach(function (collection) {
+      COLLECTION_BY_ID[collection.id] = collection;
+    });
+  }
+
+  hydrateData(window.MANBAO_DATA);
 
   const STORAGE_KEY = "manbao-home:favorites:v1";
   const VALID_YEARS = ["2023", "2024", "2025", "2026"];
@@ -58,6 +80,8 @@
   let lastNonDetailHash = "#/home";
   let toastTimer = 0;
   let searchTimer = 0;
+  let fullDataPromise = null;
+  let routeToken = 0;
   let favorites = loadFavorites();
 
   const ICONS = {
@@ -115,7 +139,7 @@
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       const values = raw ? JSON.parse(raw) : [];
-      return new Set(Array.isArray(values) ? values.filter(function (id) { return Boolean(BY_ID[id]); }) : []);
+      return new Set(Array.isArray(values) ? values.filter(function (id) { return typeof id === "string"; }) : []);
     } catch (error) {
       return new Set();
     }
@@ -304,13 +328,13 @@
 
   function renderSpotlightCard() {
     const item = DATA.spotlights[state.spotlightIndex % DATA.spotlights.length];
-    const moment = BY_ID[item.id];
+    const imageCount = item.imageCount || (BY_ID[item.id] && BY_ID[item.id].images.length) || 1;
     return (
       '<a class="spotlight-card" href="#/moment/' + encodeURIComponent(item.id) + '" aria-label="翻开' + esc(item.title) + '这一页">' +
       '<div class="spotlight-media">' +
       '<img src="' + previewSrc(item.image) + '" width="' + item.image.width + '" height="' + item.image.height + '" alt="' + esc(item.title) + '，' + esc(item.dateLabel) + '的配图" loading="eager" fetchpriority="high" decoding="async" />' +
       '<span class="spotlight-date">' + esc(item.dateLabel) + "</span>" +
-      '<span class="spotlight-count">' + icon("image") + (moment.images.length > 1 ? " " + moment.images.length + " 张画面" : " 1 张画面") + "</span>" +
+      '<span class="spotlight-count">' + icon("image") + (imageCount > 1 ? " " + imageCount + " 张画面" : " 1 张画面") + "</span>" +
       "</div>" +
       '<div class="spotlight-body">' +
       '<p class="spotlight-kicker">TODAY\'S PICK · 今日一页</p>' +
@@ -350,7 +374,7 @@
   }
 
   function renderRecentList() {
-    const recent = MOMENTS.filter(function (moment) { return Boolean(moment.cover); }).slice(-4).reverse();
+    const recent = DATA.recent || MOMENTS.filter(function (moment) { return Boolean(moment.cover); }).slice(-4).reverse();
     return (
       '<div class="recent-list">' +
       recent.map(function (moment) {
@@ -933,8 +957,54 @@
     }
   }
 
-  function handleRoute() {
-    const route = parseRoute();
+  function ensureFullData() {
+    if (MOMENTS.length) return Promise.resolve();
+    if (fullDataPromise) return fullDataPromise;
+    fullDataPromise = new Promise(function (resolve, reject) {
+      const script = document.createElement("script");
+      script.src = "data/manbao-data.js";
+      script.async = true;
+      script.onload = function () {
+        try {
+          if (!window.MANBAO_DATA || !Array.isArray(window.MANBAO_DATA.moments)) {
+            throw new Error("Archive payload missing");
+          }
+          hydrateData(window.MANBAO_DATA);
+          resolve();
+        } catch (error) {
+          fullDataPromise = null;
+          reject(error);
+        }
+      };
+      script.onerror = function () {
+        fullDataPromise = null;
+        script.remove();
+        reject(new Error("Archive request failed"));
+      };
+      document.head.appendChild(script);
+    });
+    return fullDataPromise;
+  }
+
+  function scheduleArchivePrefetch() {
+    if (MOMENTS.length || fullDataPromise) return;
+    window.setTimeout(function () {
+      if (!MOMENTS.length) ensureFullData().catch(function () {});
+    }, 600);
+  }
+
+  function showArchiveError() {
+    if (app.querySelector(".boot-screen")) {
+      app.innerHTML =
+        '<div class="boot-screen"><img src="assets/logo-mark.svg" width="72" height="72" alt="" /><div class="boot-wordmark">馒包之家</div><div class="boot-note">完整时光暂时没有打开</div><button class="btn btn-primary" type="button" data-action="retry-archive">重新加载</button></div>';
+    } else {
+      currentRoute = { view: "home", id: null, params: new URLSearchParams() };
+      window.history.replaceState(null, "", "#/home");
+      showToast("完整时光暂时没有打开，请稍后再试。");
+    }
+  }
+
+  function completeRoute(route) {
     if (route.view === "moment" && !BY_ID[route.id]) {
       window.history.replaceState(null, "", "#/home");
       route.view = "home";
@@ -952,6 +1022,22 @@
     updateDocumentTitle(route);
     renderCurrentView();
     window.scrollTo(0, 0);
+    if (route.view === "home" || route.view === "about") scheduleArchivePrefetch();
+  }
+
+  function handleRoute() {
+    const route = parseRoute();
+    const token = ++routeToken;
+    const needsArchive = route.view === "timeline" || route.view === "jar" || route.view === "moment";
+    if (needsArchive && !MOMENTS.length) {
+      ensureFullData().then(function () {
+        if (token === routeToken) completeRoute(route);
+      }).catch(function () {
+        if (token === routeToken) showArchiveError();
+      });
+    } else {
+      completeRoute(route);
+    }
   }
 
   function renderDetailInPlace(momentId) {
@@ -1118,7 +1204,11 @@
     if (!target) return;
     const action = target.getAttribute("data-action");
 
-    if (action === "open-search") {
+    if (action === "retry-archive") {
+      event.preventDefault();
+      fullDataPromise = null;
+      handleRoute();
+    } else if (action === "open-search") {
       event.preventDefault();
       state.focusSearchOnTimeline = true;
       if (currentRoute.view === "timeline") {

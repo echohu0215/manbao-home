@@ -636,16 +636,6 @@ def main() -> None:
             chapter["id"] for chapter in CHAPTERS if moment["id"] in chapter["momentIds"]
         )
         moment["highlight"] = moment["id"] in highlight_ids
-        moment["searchText"] = " ".join(
-            [
-                moment["title"],
-                moment["extra"],
-                moment["story"],
-                moment["date_label"],
-                " ".join(moment["tags"]),
-                " ".join(comment["text"] for comment in moment["comments"]),
-            ]
-        ).lower()
 
     spotlight_results = []
     for spotlight in SPOTLIGHTS:
@@ -659,6 +649,7 @@ def main() -> None:
                     "title": moment["title"],
                     "dateLabel": moment["date_label"],
                     "excerpt": compact(moment["story"])[:68],
+                    "imageCount": len(moment["images"]),
                 }
             )
 
@@ -711,8 +702,46 @@ def main() -> None:
     js = "window.MANBAO_DATA = " + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";\n"
     js = js.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
     (data_dir / "manbao-data.js").write_text(js, encoding="utf-8")
+
+    # The home/about views only need a compact summary. Keeping this separate
+    # lets the first screen render before the full 200-moment archive arrives.
+    recent_source = [moment for moment in moments if moment.get("cover")][-4:][::-1]
+    bootstrap_chapters = []
+    for chapter in chapters_public:
+        bootstrap_chapters.append(
+            {
+                key: value
+                for key, value in chapter.items()
+                if key != "momentIds"
+            }
+        )
+    bootstrap = {
+        "lite": True,
+        "meta": payload["meta"],
+        "chapters": bootstrap_chapters,
+        "spotlights": payload["spotlights"],
+        "quotes": payload["quotes"],
+        "recent": [
+            {
+                "id": moment["id"],
+                "title": moment["title"],
+                "date_label": moment["date_label"],
+                "story": compact(moment.get("story", "")),
+                "cover": moment["cover"],
+            }
+            for moment in recent_source
+        ],
+    }
+    bootstrap_js = (
+        "window.MANBAO_DATA = "
+        + json.dumps(bootstrap, ensure_ascii=False, separators=(",", ":"))
+        + ";\n"
+    )
+    bootstrap_js = bootstrap_js.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+    (data_dir / "manbao-bootstrap.js").write_text(bootstrap_js, encoding="utf-8")
     print(json.dumps(payload["meta"], ensure_ascii=False, indent=2))
-    print("Data bytes:", len(js.encode("utf-8")))
+    print("Full data bytes:", len(js.encode("utf-8")))
+    print("Bootstrap bytes:", len(bootstrap_js.encode("utf-8")))
 
 
 if __name__ == "__main__":

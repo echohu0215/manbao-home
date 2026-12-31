@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#FFF6E8" />
+    <meta name="color-scheme" content="light" />
+    <meta name="description" content="馒包之家——花稚的移动端时光收藏馆。" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="馒包之家" />
+    <title>馒包之家 · 花稚时光收藏馆</title>
+    <link rel="icon" type="image/svg+xml" href="assets/logo-mark.svg" />
+    <link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#app-main">跳到主要内容</a>
+    <div id="app" class="app-shell">
+      <div class="boot-screen" aria-label="正在打开馒包之家">
+        <img src="assets/logo-mark.svg" width="72" height="72" alt="" />
+        <div class="boot-wordmark">馒包之家</div>
+        <div class="boot-note">正在把灯打开…</div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="查看大图" hidden>
+      <button class="lightbox-close" type="button" data-action="close-lightbox" aria-label="关闭大图">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+      <div class="lightbox-stage">
+        <img id="lightbox-image" alt="" />
+      </div>
+      <p id="lightbox-caption" class="lightbox-caption"></p>
+    </div>
+
+    <noscript>
+      <div class="noscript">馒包之家需要启用 JavaScript 才能翻阅时光。</div>
+    </noscript>
+    <script src="data/manbao-data.js" defer></script>
+    <script src="app.js" defer></script>
+  </body>
+</html>

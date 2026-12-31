@@ -1,0 +1,12 @@
+{
+  "name": "manbao-home",
+  "version": "1.0.0",
+  "private": true,
+  "description": "馒包之家——根据《花稚时间线.xlsx》制作的移动端 H5 时光收藏馆",
+  "scripts": {
+    "build": "python3 tools/build_dist.py",
+    "start": "python3 -m http.server 4173 --bind 127.0.0.1",
+    "serve": "python3 -m http.server 4173 --bind 127.0.0.1",
+    "data": "python3 tools/extract_workbook.py '花稚时间线.xlsx' --out /tmp/qhc-research && python3 tools/build_app_data.py"
+  }
+}

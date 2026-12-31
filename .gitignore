@@ -1,0 +1,9 @@
+.DS_Store
+__pycache__/
+*.pyc
+node_modules/
+.netlify/
+
+# Generated deployment folder and the large source workbook are kept local.
+dist/
+花稚时间线.xlsx

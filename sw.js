@@ -1,5 +1,5 @@
 /* 馒包之家 service worker: app shell first, memory photos cached as visited. */
-const VERSION = "manbao-home-v1";
+const VERSION = "manbao-home-v2";
 const SHELL = [
   "./",
   "./index.html",

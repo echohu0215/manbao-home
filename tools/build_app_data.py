@@ -487,7 +487,12 @@ def derive_tags(text: str) -> list[str]:
     return tags[:3]
 
 
-def optimize_image(source: Path, destination: Path, max_width: int = 1440) -> tuple[int, int]:
+def optimize_image(
+    source: Path,
+    destination: Path,
+    max_width: int = 1440,
+    quality: int = 82,
+) -> tuple[int, int]:
     destination.parent.mkdir(parents=True, exist_ok=True)
     with Image.open(source) as original:
         image = ImageOps.exif_transpose(original)
@@ -497,9 +502,9 @@ def optimize_image(source: Path, destination: Path, max_width: int = 1440) -> tu
         if image.mode not in ("RGB", "RGBA"):
             image = image.convert("RGB")
         # JPEG-style source images become RGB; alpha screenshots keep RGBA.
-        save_kwargs = dict(format="WEBP", quality=82, method=6)
+        save_kwargs = dict(format="WEBP", quality=quality, method=6)
         if image.mode == "RGBA":
-            save_kwargs.update(alpha_quality=82)
+            save_kwargs.update(alpha_quality=quality)
         else:
             save_kwargs.update(optimize=True)
         image.save(destination, **save_kwargs)
@@ -527,6 +532,8 @@ def main() -> None:
     project = args.project.resolve()
     asset_dir = project / "assets" / "moments"
     asset_dir.mkdir(parents=True, exist_ok=True)
+    thumb_dir = asset_dir / "thumbs"
+    thumb_dir.mkdir(parents=True, exist_ok=True)
     data_dir = project / "data"
     data_dir.mkdir(exist_ok=True)
 
@@ -570,9 +577,17 @@ def main() -> None:
             else:
                 with Image.open(target) as existing:
                     width, height = existing.size
+            thumb_name = f"{moment['id']}-{image_index:02d}.webp"
+            thumb_target = thumb_dir / thumb_name
+            if not thumb_target.exists():
+                # Cards and timeline previews are at most ~330 CSS pixels wide.
+                # A 640px image stays crisp on 2x phones while cutting transfer
+                # weight by roughly two thirds; detail pages keep the full image.
+                optimize_image(target, thumb_target, max_width=640, quality=72)
             moment["images"].append(
                 {
                     "src": f"assets/moments/{output_name}",
+                    "thumb": f"assets/moments/thumbs/{thumb_name}",
                     "width": width,
                     "height": height,
                     "aspect": round(width / height, 4),

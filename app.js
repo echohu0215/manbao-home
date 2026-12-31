@@ -103,6 +103,10 @@
     return String(value || "").replace(/\s+/g, " ").trim();
   }
 
+  function previewSrc(image) {
+    return esc(image.thumb || image.src);
+  }
+
   function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
   }
@@ -304,7 +308,7 @@
     return (
       '<a class="spotlight-card" href="#/moment/' + encodeURIComponent(item.id) + '" aria-label="翻开' + esc(item.title) + '这一页">' +
       '<div class="spotlight-media">' +
-      '<img src="' + esc(item.image.src) + '" width="' + item.image.width + '" height="' + item.image.height + '" alt="' + esc(item.title) + '，' + esc(item.dateLabel) + '的配图" loading="lazy" decoding="async" />' +
+      '<img src="' + previewSrc(item.image) + '" width="' + item.image.width + '" height="' + item.image.height + '" alt="' + esc(item.title) + '，' + esc(item.dateLabel) + '的配图" loading="eager" fetchpriority="high" decoding="async" />' +
       '<span class="spotlight-date">' + esc(item.dateLabel) + "</span>" +
       '<span class="spotlight-count">' + icon("image") + (moment.images.length > 1 ? " " + moment.images.length + " 张画面" : " 1 张画面") + "</span>" +
       "</div>" +
@@ -326,7 +330,7 @@
       "<h3>" + esc(chapter.shortTitle) + "</h3>" +
       '<p class="chapter-period">' + esc(chapter.period) + "</p>" +
       "</div>" +
-      '<figure class="chapter-photo"><img src="' + esc(chapter.coverImage.src) + '" width="' + chapter.coverImage.width + '" height="' + chapter.coverImage.height + '" alt="" loading="lazy" decoding="async" /></figure>' +
+      '<figure class="chapter-photo"><img src="' + previewSrc(chapter.coverImage) + '" width="' + chapter.coverImage.width + '" height="' + chapter.coverImage.height + '" alt="" loading="lazy" fetchpriority="low" decoding="async" /></figure>' +
       '<span class="chapter-count">共 ' + chapter.count + " 页</span>" +
       '<span class="chapter-card-arrow">' + icon("arrowRight") + "</span>" +
       "</a>"
@@ -352,7 +356,7 @@
       recent.map(function (moment) {
         return (
           '<a class="recent-item" href="#/moment/' + encodeURIComponent(moment.id) + '">' +
-          '<span class="recent-thumb"><img src="' + esc(moment.cover.src) + '" width="' + moment.cover.width + '" height="' + moment.cover.height + '" alt="" loading="lazy" decoding="async" /></span>' +
+          '<span class="recent-thumb"><img src="' + previewSrc(moment.cover) + '" width="' + moment.cover.width + '" height="' + moment.cover.height + '" alt="" loading="lazy" fetchpriority="low" decoding="async" /></span>' +
           '<span class="recent-info"><time>' + esc(moment.date_label) + "</time><h3>" + esc(moment.title) + "</h3><p>" + esc(compact(moment.story)) + "</p></span>" +
           '<span class="recent-go">' + icon("arrowRight") + "</span>" +
           "</a>"
@@ -512,7 +516,7 @@
     const cover = moment.cover;
     const mediaHtml = cover
       ? '<div class="card-media">' +
-        '<img src="' + esc(cover.src) + '" width="' + cover.width + '" height="' + cover.height + '" alt="' + esc(moment.title) + '，' + esc(moment.date_label) + '的配图" loading="lazy" decoding="async" />' +
+        '<img src="' + previewSrc(cover) + '" width="' + cover.width + '" height="' + cover.height + '" alt="' + esc(moment.title) + '，' + esc(moment.date_label) + '的配图" loading="lazy" fetchpriority="low" decoding="async" />' +
         '<span class="card-date-pin">' + esc(moment.date_label) + "</span>" +
         (moment.images.length > 1 ? '<span class="card-media-count">' + icon("image") + moment.images.length + " 张</span>" : "") +
         "</div>"
@@ -670,7 +674,7 @@
   function renderSavedMoment(moment, index) {
     const chapter = CHAPTER_BY_ID[moment.chapterId];
     const thumb = moment.cover
-      ? '<span class="saved-thumb"><img src="' + esc(moment.cover.src) + '" width="' + moment.cover.width + '" height="' + moment.cover.height + '" alt="" loading="lazy" decoding="async" /></span>'
+      ? '<span class="saved-thumb"><img src="' + previewSrc(moment.cover) + '" width="' + moment.cover.width + '" height="' + moment.cover.height + '" alt="" loading="lazy" fetchpriority="low" decoding="async" /></span>'
       : '<span class="saved-noimg" style="--accent:' + chapter.accent + ";--soft:" + chapter.soft + '" aria-hidden="true">“</span>';
     return (
       '<article class="saved-card" style="animation-delay:' + Math.min(index, 6) * 35 + 'ms">' +
@@ -686,7 +690,7 @@
       const wide = index === 0 || index === DATA.collections.length - 1;
       return (
         '<a class="collection-card' + (wide ? " is-wide" : "") + '" href="#/timeline?collection=' + encodeURIComponent(collection.id) + '" style="--accent:' + collection.accent + ";--soft:" + collection.soft + '" aria-label="打开合辑：' + esc(collection.title) + '">' +
-        '<div class="collection-cover"><span class="collection-label">小屋精选</span><img src="' + esc(collection.coverImage.src) + '" width="' + collection.coverImage.width + '" height="' + collection.coverImage.height + '" alt="" loading="lazy" decoding="async" /></div>' +
+        '<div class="collection-cover"><span class="collection-label">小屋精选</span><img src="' + previewSrc(collection.coverImage) + '" width="' + collection.coverImage.width + '" height="' + collection.coverImage.height + '" alt="" loading="lazy" fetchpriority="low" decoding="async" /></div>' +
         '<div class="collection-body"><h3>' + esc(collection.title) + '</h3><p class="collection-subtitle">' + esc(collection.subtitle) + '</p><p class="collection-desc">' + esc(collection.description) + '</p><div class="collection-foot"><span>' + collection.count + ' 页合辑</span><span class="collection-arrow">' + icon("arrowRight") + "</span></div></div>" +
         "</a>"
       );
@@ -843,7 +847,7 @@
         moment.images.map(function (image, index) {
           return (
             '<button class="media-slide" type="button" data-action="open-lightbox" data-id="' + moment.id + '" data-index="' + index + '" aria-label="放大查看第 ' + (index + 1) + ' 张配图">' +
-            '<img src="' + esc(image.src) + '" width="' + image.width + '" height="' + image.height + '" alt="' + esc(moment.title) + "，第 " + (index + 1) + " 张配图" + (image.label ? "：" + esc(image.label) : "") + '" loading="' + (index === 0 ? "eager" : "lazy") + '" decoding="async" /></button>'
+            '<img src="' + esc(image.src) + '" width="' + image.width + '" height="' + image.height + '" alt="' + esc(moment.title) + "，第 " + (index + 1) + " 张配图" + (image.label ? "：" + esc(image.label) : "") + '" loading="' + (index === 0 ? "eager" : "lazy") + '"' + (index === 0 ? ' fetchpriority="high"' : ' fetchpriority="low"') + ' decoding="async" /></button>'
           );
         }).join("") +
         "</div>" +
@@ -1240,6 +1244,12 @@
   }
 
   document.addEventListener("click", handleClick);
+  document.addEventListener("load", function (event) {
+    const image = event.target;
+    if (!image || image.tagName !== "IMG") return;
+    const host = image.closest(".spotlight-media,.card-media,.recent-thumb,.chapter-photo,.saved-thumb,.collection-cover");
+    if (host) host.classList.add("media-loaded");
+  }, true);
   app.addEventListener("input", handleInput);
   document.addEventListener("keydown", function (event) {
     if (event.key === "Escape" && !lightbox.hidden) closeLightbox();

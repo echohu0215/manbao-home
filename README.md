@@ -2,6 +2,10 @@
 
 根据《花稚时间线.xlsx》整理的移动端 H5 时光收藏馆。原生 HTML / CSS / JavaScript，无运行时依赖。
 
+## 在线访问
+
+<https://echohu0215.github.io/manbao-home/>
+
 ## 本地预览
 
 ```bash
